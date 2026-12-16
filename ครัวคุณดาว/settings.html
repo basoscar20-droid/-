@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#164234">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="ครัวคุณดาว">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <title>ตั้งค่าร้านอาหาร — ครัวคุณดาว</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="top-bar">
+    <div class="container top-bar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2.5l2.4 5.9 6.1.6-4.7 4 1.4 6-5.2-3.2-5.2 3.2 1.4-6-4.7-4 6.1-.6L12 2.5z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title" style="font-size:18px;" id="settingsHeaderTitle">ตั้งค่าร้านอาหาร</h1>
+          <p class="brand-sub">แก้ไขชื่อร้าน เวลาเปิด-ปิด เบอร์โทร และสถานะเปิดร้านจากมือถือได้ตลอด</p>
+        </div>
+      </div>
+
+      <div class="desktop-nav-links">
+        <a href="orders.html" class="btn btn-sm btn-primary">รับออเดอร์</a>
+        <a href="kitchen.html" class="btn btn-sm btn-outline">หน้าครัว</a>
+        <a href="admin.html" class="btn btn-sm btn-outline">จัดการเมนู</a>
+        <a href="qr.html" class="btn btn-sm btn-outline">ป้าย QR</a>
+        <a href="index.html" class="btn btn-sm btn-outline">ดูหน้าเมนู</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- PIN Lock Screen -->
+  <section class="pin-screen" id="pinScreen">
+    <div class="pin-card">
+      <div class="brand-mark" style="margin:0 auto 14px;width:52px;height:52px;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      </div>
+      <h2 style="margin:0;font-size:20px;">ตั้งค่าร้านอาหาร</h2>
+      <p style="margin:6px 0 0;font-size:13.5px;color:var(--ink-secondary);">กรอกรหัส PIN ของร้านเพื่อแก้ไขข้อมูล</p>
+      <form id="pinForm">
+        <input type="password" inputmode="numeric" id="pinInput" class="text-input pin-input" placeholder="••••" maxlength="12" autocomplete="off">
+        <div id="pinError" style="color:var(--danger);font-size:13px;margin-bottom:10px;min-height:18px;"></div>
+        <button type="submit" class="btn btn-primary btn-block">ปลดล็อก</button>
+      </form>
+      <p style="margin:14px 0 0;font-size:12.5px;color:var(--ink-muted);">รหัส PIN เริ่มต้นคือ <strong>1234</strong></p>
+    </div>
+  </section>
+
+  <!-- Settings Form -->
+  <main class="container hidden" id="settingsMain" style="padding-top:20px;padding-bottom:40px;">
+    <form id="shopSettingsForm">
+      <!-- 1. Open / Close Status -->
+      <section class="panel-card">
+        <h2 class="panel-title">สถานะการรับออเดอร์ของร้าน</h2>
+        <div class="switch-row" style="padding:14px;">
+          <div>
+            <strong id="shopStatusLabel" style="font-size:15.5px;color:var(--accent);">🟢 ร้านเปิดรับออเดอร์ปกติ</strong>
+            <div style="font-size:12.5px;color:var(--ink-secondary);margin-top:2px;">ปิดสวิตช์เมื่อร้านปิดทำการหรือครัวแน่น (ลูกค้ายังดูเมนูและราคาได้ แต่จะกดสั่งไม่ได้ชั่วคราว)</div>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox" id="setIsOpen" checked>
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="form-grid cols-2" style="margin-top:12px;">
+          <div class="field">
+            <label for="setClosedMsgTh">ข้อความแจ้งเมื่อปิดรับออเดอร์ (ไทย)</label>
+            <input type="text" id="setClosedMsgTh" class="text-input" placeholder="เช่น ขณะนี้ร้านปิดให้บริการชั่วคราว">
+          </div>
+          <div class="field">
+            <label for="setClosedMsgEn">ข้อความแจ้งเมื่อปิดรับออเดอร์ (อังกฤษ)</label>
+            <input type="text" id="setClosedMsgEn" class="text-input" placeholder="e.g. Currently closed for online orders">
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Brand & Name -->
+      <section class="panel-card">
+        <h2 class="panel-title">ชื่อร้านและคำอธิบาย</h2>
+        <div class="form-grid cols-2">
+          <div class="field">
+            <label for="setShopNameTh">ชื่อร้าน (ภาษาไทย) *</label>
+            <input type="text" id="setShopNameTh" class="text-input" required placeholder="เช่น ครัวคุณดาว">
+          </div>
+          <div class="field">
+            <label for="setShopNameEn">ชื่อร้าน (ภาษาอังกฤษ)</label>
+            <input type="text" id="setShopNameEn" class="text-input" placeholder="e.g. Krua Khun Dao">
+          </div>
+          <div class="field">
+            <label for="setTaglineTh">คำโปรยใต้ชื่อร้าน (ไทย)</label>
+            <input type="text" id="setTaglineTh" class="text-input" placeholder="เช่น อาหารไทยรสต้นตำรับ ปรุงสดใหม่ทุกจาน">
+          </div>
+          <div class="field">
+            <label for="setTaglineEn">คำโปรยใต้ชื่อร้าน (อังกฤษ)</label>
+            <input type="text" id="setTaglineEn" class="text-input" placeholder="e.g. Authentic Thai Kitchen">
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Hours, Phone, LINE, Location -->
+      <section class="panel-card">
+        <h2 class="panel-title">เวลาเปิด-ปิด และช่องทางติดต่อ</h2>
+        <div class="form-grid cols-2">
+          <div class="field">
+            <label for="setHoursTh">เวลาเปิด-ปิด (ไทย)</label>
+            <input type="text" id="setHoursTh" class="text-input" placeholder="เช่น เปิดทุกวัน 10:30 – 21:30 น.">
+          </div>
+          <div class="field">
+            <label for="setHoursEn">เวลาเปิด-ปิด (อังกฤษ)</label>
+            <input type="text" id="setHoursEn" class="text-input" placeholder="e.g. Open Daily 10:30 – 21:30">
+          </div>
+          <div class="field">
+            <label for="setPhone">เบอร์โทรศัพท์ร้าน (ลูกค้ากดโทรออกได้ทันที)</label>
+            <input type="tel" id="setPhone" class="text-input" placeholder="เช่น 081-234-5678">
+          </div>
+          <div class="field">
+            <label for="setLineId">LINE ID ร้าน (เช่น @kruakhundao)</label>
+            <input type="text" id="setLineId" class="text-input" placeholder="@kruakhundao">
+          </div>
+          <div class="field">
+            <label for="setAddressTh">ที่อยู่ / จุดสังเกตหน้าร้าน (สำหรับลูกค้ามารับเอง)</label>
+            <input type="text" id="setAddressTh" class="text-input" placeholder="เช่น ปากซอยสุขุมวิท ... ข้างร้านกาแฟ">
+          </div>
+          <div class="field">
+            <label for="setMapsUrl">ลิงก์ Google Maps (ไม่บังคับ)</label>
+            <input type="url" id="setMapsUrl" class="text-input" placeholder="https://maps.app.goo.gl/...">
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Front-of-Shop Notice & QR Public URL -->
+      <section class="panel-card">
+        <h2 class="panel-title">ข้อความประกาศหน้าร้าน &amp; ลิงก์สำหรับป้าย QR Code</h2>
+        <div class="form-grid">
+          <div class="field">
+            <label for="setNoticeTh">ข้อความประกาศบนหน้าเมนู (ไทย)</label>
+            <input type="text" id="setNoticeTh" class="text-input" placeholder="ข้อความต้อนรับหรือโปรโมชั่น">
+          </div>
+          <div class="field">
+            <label for="setNoticeEn">ข้อความประกาศบนหน้าเมนู (อังกฤษ)</label>
+            <input type="text" id="setNoticeEn" class="text-input">
+          </div>
+          <div class="field">
+            <label for="setPublicUrl">ลิงก์เว็บสาธารณะของร้าน (สำหรับสร้างป้าย QR Code ให้ลูกค้าใช้เน็ต 4G/5G สแกนได้)</label>
+            <input type="url" id="setPublicUrl" class="text-input" placeholder="เช่น https://kruakhundao.onrender.com/">
+            <div style="font-size:12.5px;color:var(--ink-muted);margin-top:5px;">
+              หากนำเว็บขึ้นออนไลน์แล้ว (https://...) ระบบจะใช้ลิงก์นี้สร้างป้าย QR ของทุกโต๊ะโดยอัตโนมัติ ลูกค้าใช้เน็ตมือถือสแกนเข้าโต๊ะใครโต๊ะมันได้ทันทีโดยไม่ต้องต่อ Wi-Fi ร้าน
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. PIN & Save Button -->
+      <section class="panel-card">
+        <h2 class="panel-title">ความปลอดภัย</h2>
+        <div class="form-grid cols-2" style="align-items:end;">
+          <div class="field">
+            <label for="setAdminPin">รหัส PIN สำหรับเข้าหน้าจัดการเมนูและตั้งค่าร้าน</label>
+            <input type="text" id="setAdminPin" class="text-input" maxlength="12" required>
+          </div>
+          <div>
+            <button type="submit" class="btn btn-primary btn-block" style="height:48px;font-size:16px;font-weight:600;">
+              ✓ บันทึกการตั้งค่าร้านทั้งหมด
+            </button>
+          </div>
+        </div>
+      </section>
+    </form>
+
+    <!-- Backup / Restore -->
+    <section class="panel-card">
+      <h2 class="panel-title">สำรองข้อมูลร้านและเมนู</h2>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;">
+        <button type="button" class="btn btn-outline" id="exportJsonBtn">สำรองข้อมูล (.json)</button>
+        <button type="button" class="btn btn-outline" id="exportDataJsBtn">ดาวน์โหลดไฟล์ data.js</button>
+        <label class="btn btn-outline" style="cursor:pointer;">
+          นำเข้าไฟล์สำรอง (.json)
+          <input type="file" id="importJsonInput" accept=".json,application/json" class="hidden">
+        </label>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/staff-nav.js"></script>
+  <script src="js/settings-app.js"></script>
+</body>
+</html>

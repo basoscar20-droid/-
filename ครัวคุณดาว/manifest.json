@@ -1,0 +1,18 @@
+{
+  "name": "ครัวคุณดาว — ระบบร้านและเมนูออนไลน์",
+  "short_name": "ครัวคุณดาว",
+  "description": "ระบบเมนูอาหาร รับออเดอร์ และหน้าจอครัว ร้านครัวคุณดาว",
+  "start_url": "/orders.html",
+  "display": "standalone",
+  "background_color": "#fafaf8",
+  "theme_color": "#164234",
+  "lang": "th",
+  "icons": [
+    {
+      "src": "/assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

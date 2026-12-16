@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#164234">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <title>สร้างป้าย QR Code ตั้งโต๊ะ — ครัวคุณดาว</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="top-bar no-print">
+    <div class="container top-bar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2.5l2.4 5.9 6.1.6-4.7 4 1.4 6-5.2-3.2-5.2 3.2 1.4-6-4.7-4 6.1-.6L12 2.5z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title" style="font-size:18px;" id="qrPageTitle">สร้างป้าย QR Code ตั้งโต๊ะ</h1>
+          <p class="brand-sub">ลูกค้าใช้เน็ต 4G/5G สแกนเข้าหน้าโต๊ะใครโต๊ะมันได้ทันที ไม่ต้องล็อกอิน</p>
+        </div>
+      </div>
+
+      <div class="desktop-nav-links">
+        <a href="orders.html" class="btn btn-sm btn-primary">รับออเดอร์</a>
+        <a href="kitchen.html" class="btn btn-sm btn-outline">หน้าครัว</a>
+        <a href="admin.html" class="btn btn-sm btn-outline">จัดการเมนู</a>
+        <a href="settings.html" class="btn btn-sm btn-outline">ตั้งค่าร้าน</a>
+        <a href="index.html" class="btn btn-sm btn-outline">หน้าเมนู</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" style="padding-top:20px;padding-bottom:40px;">
+    <!-- Controls (hidden when printing) -->
+    <section class="panel-card no-print">
+      <h2 class="panel-title">ตั้งค่าป้าย QR Code</h2>
+      <div class="form-grid cols-2">
+        <div class="field" style="grid-column:1 / -1;">
+          <label for="baseUrlInput">ลิงก์เว็บไซต์สาธารณะของร้าน (URL ที่ลูกค้าสแกนด้วยเน็ต 4G/5G)</label>
+          <div style="display:flex;gap:8px;">
+            <input type="url" id="baseUrlInput" class="text-input" placeholder="เช่น https://kruakhundao.onrender.com/" style="flex:1;">
+            <button type="button" class="btn btn-outline" id="savePublicUrlBtn" style="white-space:nowrap;">บันทึกลิงก์นี้</button>
+          </div>
+          <div id="urlStatusBox"></div>
+        </div>
+
+        <div class="field">
+          <label for="qrModeSelect">ประเภทป้าย QR Code</label>
+          <select id="qrModeSelect" class="select-input">
+            <option value="tables">🍽 QR ตั้งโต๊ะ (สแกนแล้วเข้าหน้าโต๊ะใครโต๊ะมันทันที)</option>
+            <option value="takeaway">🛍 QR สั่งกลับบ้านล่วงหน้า (สำหรับพนักงานออฟฟิศ/หน้าร้าน)</option>
+            <option value="browse">✨ QR ดูเมนู &amp; ช่วยคิดเมนู (สำหรับลูกค้าคิดเมนูไม่ออก)</option>
+            <option value="general">📋 QR กลาง (ไม่ระบุเลขโต๊ะ)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="qrLayoutSelect">รูปแบบการพิมพ์ต่อกระดาษ A4</label>
+          <select id="qrLayoutSelect" class="select-input">
+            <option value="layout-4">4 ป้าย / แผ่น A4 (ป้ายตั้งโต๊ะอะคริลิก)</option>
+            <option value="layout-6">6 ป้าย / แผ่น A4 (สติกเกอร์แปะมุมโต๊ะ)</option>
+          </select>
+        </div>
+
+        <div class="field" id="tableStartWrap">
+          <label for="tableStartInput">เริ่มจากโต๊ะหมายเลข</label>
+          <input type="number" id="tableStartInput" class="text-input num" min="1" max="200" value="1">
+        </div>
+
+        <div class="field" id="tableEndWrap">
+          <label for="tableEndInput">ถึงโต๊ะหมายเลข</label>
+          <input type="number" id="tableEndInput" class="text-input num" min="1" max="200" value="10">
+        </div>
+
+        <div class="field" id="tablePrefixWrap">
+          <label for="tablePrefixInput">คำนำหน้าเลขโต๊ะ (ไม่บังคับ เช่น A หรือ โซนใน)</label>
+          <input type="text" id="tablePrefixInput" class="text-input" placeholder="ปล่อยว่างไว้จะเป็น 1, 2, 3...">
+        </div>
+
+        <div class="field" style="display:flex;align-items:flex-end;gap:8px;">
+          <button type="button" class="btn btn-dark btn-block" id="printQrBtn">🖨 พิมพ์ทุกป้าย / บันทึกเป็น PDF</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Printable QR Cards Grid -->
+    <section class="qr-grid layout-4" id="qrGrid"></section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/qr-lib.js"></script>
+  <script src="js/staff-nav.js"></script>
+  <script src="js/qr-app.js"></script>
+</body>
+</html>

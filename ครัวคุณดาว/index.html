@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#164234">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <title>ครัวคุณดาว — เมนูอาหารออนไลน์ | Krua Khun Dao</title>
+  <meta name="description" content="สแกนสั่งอาหารร้านครัวคุณดาว ไม่ต้องล็อกอิน รองรับทานที่ร้านและสั่งกลับบ้านนัดเวลารับ">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <!-- Header -->
+  <header class="site-header">
+    <div class="container">
+      <div class="header-row">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2.5l2.4 5.9 6.1.6-4.7 4 1.4 6-5.2-3.2-5.2 3.2 1.4-6-4.7-4 6.1-.6L12 2.5z"/>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <h1 class="brand-title" id="shopName">ครัวคุณดาว</h1>
+            <p class="brand-sub" id="shopTagline">อาหารไทยรสต้นตำรับ ปรุงสดใหม่ทุกจาน</p>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button type="button" class="table-pill empty" id="headerTableBtn" aria-label="เลือกโหมดหรือเลขโต๊ะ">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18M5 10v8M19 10v8M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+            <span id="headerTableText">โต๊ะ</span>
+          </button>
+          <div class="lang-switch" role="group" aria-label="Language switch">
+            <button type="button" class="lang-btn active" data-lang="th">TH</button>
+            <button type="button" class="lang-btn" data-lang="en">EN</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-meta" id="shopMeta"></div>
+
+      <!-- Active Order Live Tracker Banner -->
+      <div class="tracker-banner hidden" id="activeOrderBanner" role="button" tabindex="0">
+        <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+          <span class="tracker-dot" id="trackerBannerDot"></span>
+          <div style="min-width:0;">
+            <div style="font-size:13.5px;font-weight:600;" id="trackerBannerTitle">ออเดอร์ #001</div>
+            <div style="font-size:12.5px;opacity:0.85;" id="trackerBannerSub">รอพนักงานยืนยันออเดอร์</div>
+          </div>
+        </div>
+        <span style="font-size:12.5px;font-weight:600;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,0.16);white-space:nowrap;" id="trackerBannerAction">ดูสถานะ</span>
+      </div>
+
+      <div class="closed-banner hidden" id="shopClosedBanner" role="alert">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;margin-top:2px;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <span id="shopClosedText"></span>
+      </div>
+
+      <div class="notice-bar" id="shopNotice" role="status">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        <span id="shopNoticeText"></span>
+      </div>
+
+      <!-- Can't Decide Idea Strip -->
+      <div class="idea-strip">
+        <div class="idea-strip-text">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <span id="ideaStripLabel">คิดเมนูไม่ออก? ให้ร้านช่วยเลือก</span>
+        </div>
+        <button type="button" class="btn btn-sm btn-primary" id="openSuggestBtn">สุ่มเมนูเด็ด</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Sticky Search & Category Filter -->
+  <nav class="sticky-nav" aria-label="ค้นหาและหมวดหมู่เมนู">
+    <div class="container">
+      <div class="search-wrap">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="search" id="searchInput" class="search-input" placeholder="ค้นหาเมนู เช่น ต้มยำ, กะเพรา, ปู..." autocomplete="off">
+        <button type="button" id="searchClearBtn" class="search-clear hidden" aria-label="ล้างคำค้นหา">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="cat-scroll" id="categoryTabs" role="tablist"></div>
+    </div>
+  </nav>
+
+  <!-- Menu List -->
+  <main class="menu-main">
+    <div class="container" id="menuContainer"></div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong id="footerShopName">ครัวคุณดาว</strong>
+        <span id="footerShopPhone"></span>
+      </div>
+      <div class="footer-links">
+        <a href="orders.html" class="footer-link" id="linkOrders">หน้าพนักงานรับออเดอร์</a>
+        <a href="kitchen.html" class="footer-link" id="linkKitchen">หน้าจอครัวทำอาหาร</a>
+        <a href="admin.html" class="footer-link" id="linkManage">จัดการเมนู</a>
+        <a href="settings.html" class="footer-link" id="linkSettings">ตั้งค่าร้าน</a>
+        <a href="qr.html" class="footer-link" id="linkQr">สร้างป้าย QR</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Floating Order Bar -->
+  <div class="floating-cart-wrap hidden" id="floatingCartWrap">
+    <button type="button" class="floating-cart-btn" id="openCartBtn">
+      <span class="cart-btn-left">
+        <span class="cart-count-pill num" id="floatingCartCount">0</span>
+        <span id="floatingCartLabel">ดูรายการที่จะสั่ง</span>
+      </span>
+      <span class="num" id="floatingCartTotal">฿0</span>
+    </button>
+  </div>
+
+  <!-- Dish Detail & Customization Modal -->
+  <div class="modal-backdrop hidden" id="dishModal" role="dialog" aria-modal="true" aria-labelledby="dishModalTitle">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="dishModalTitle">ชื่อเมนู</h2>
+          <div class="dish-subname" id="dishModalSub"></div>
+        </div>
+        <button type="button" class="icon-close" id="closeDishModal" aria-label="ปิด">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" id="dishModalBody"></div>
+      <div class="modal-footer">
+        <div class="qty-row">
+          <div class="stepper">
+            <button type="button" id="modalQtyMinus" aria-label="ลดจำนวน">−</button>
+            <span class="num" id="modalQtyVal">1</span>
+            <button type="button" id="modalQtyPlus" aria-label="เพิ่มจำนวน">+</button>
+          </div>
+          <button type="button" class="btn btn-primary" id="modalAddBtn" style="flex:1;">
+            <span id="modalAddBtnText">เพิ่มลงรายการสั่ง</span>
+            <span class="num" id="modalAddBtnPrice">฿0</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cart / Checkout Modal (Dine-in + Takeaway Pickup Time + Direct Submit) -->
+  <div class="modal-backdrop hidden" id="cartModal" role="dialog" aria-modal="true" aria-labelledby="cartModalTitle">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 class="modal-title" id="cartModalTitle">ยืนยันรายการสั่งอาหาร</h2>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button type="button" class="btn btn-sm btn-danger-soft hidden" id="clearCartBtn">ล้างรายการ</button>
+          <button type="button" class="icon-close" id="closeCartModal" aria-label="ปิด">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="modal-body" id="cartModalBody"></div>
+      <div class="modal-footer hidden" id="cartModalFooter">
+        <div class="cart-total-row">
+          <span id="cartTotalLabel" style="font-weight:500;color:var(--ink-secondary);">ยอดรวมโดยประมาณ</span>
+          <span class="cart-total-price num" id="cartTotalPrice">฿0</span>
+        </div>
+        <button type="button" class="btn btn-primary btn-block" id="submitOrderBtn" style="height:48px;font-size:15.5px;font-weight:600;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          <span id="submitOrderBtnText">ส่งออเดอร์ให้ร้านเลย</span>
+        </button>
+        <div class="cart-actions-grid" style="grid-template-columns:1fr 1fr 1fr;">
+          <button type="button" class="btn btn-sm btn-outline" id="showStaffBtn">
+            <span id="showStaffBtnText">ยื่นให้พนักงานดู</span>
+          </button>
+          <button type="button" class="btn btn-sm btn-outline" id="copyOrderBtn">
+            <span id="copyOrderBtnText">คัดลอก</span>
+          </button>
+          <button type="button" class="btn btn-sm btn-dark" id="sendLineBtn">
+            <span id="sendLineBtnText">ส่ง LINE</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Order Status Tracker Modal -->
+  <div class="modal-backdrop hidden" id="trackerModal" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 class="modal-title" id="trackerModalTitle">ติดตามสถานะออเดอร์</h2>
+        <button type="button" class="icon-close" id="closeTrackerModal" aria-label="ปิด">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" id="trackerModalBody"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary btn-block" id="trackerOrderMoreBtn">สั่งอาหารเพิ่ม</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dish Suggester Modal (สำหรับลูกค้าคิดเมนูไม่ออก) -->
+  <div class="modal-backdrop hidden" id="suggestModal" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="suggestModalTitle">คิดเมนูไม่ออก? ให้ครัวคุณดาวช่วยเลือก</h2>
+          <div style="font-size:12.5px;color:var(--ink-secondary);" id="suggestModalSub">เลือกรูปแบบที่ต้องการ แล้วสุ่มชุดเมนูเด็ดของร้านได้เลยครับ</div>
+        </div>
+        <button type="button" class="icon-close" id="closeSuggestModal" aria-label="ปิด">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" id="suggestModalBody"></div>
+      <div class="modal-footer" style="display:flex;gap:8px;">
+        <button type="button" class="btn btn-outline" id="suggestRerollBtn" style="flex:1;">สุ่มชุดใหม่</button>
+        <button type="button" class="btn btn-primary" id="suggestAddAllBtn" style="flex:1.4;">ใส่ตะกร้าทั้งชุดนี้</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fullscreen "Show to Staff" Order Ticket -->
+  <div class="staff-overlay hidden" id="staffOverlay" role="dialog" aria-modal="true">
+    <div class="staff-header">
+      <div>
+        <div style="font-size:13px;opacity:0.85;" id="staffShopName">ครัวคุณดาว</div>
+        <h2 style="margin:2px 0 0;font-size:21px;" id="staffModeTitle">ใบสรุปรายการสั่งอาหาร</h2>
+        <div style="font-size:13px;opacity:0.9;margin-top:2px;" id="staffModeSubtitle">ยื่นหน้าจอนี้ให้พนักงานจดรายการได้เลยครับ</div>
+      </div>
+      <div class="staff-table-badge hidden" id="staffTableBadge">โต๊ะ 1</div>
+    </div>
+    <div class="staff-body" id="staffTicketBody"></div>
+    <div class="staff-footer">
+      <div class="container" style="max-width:720px;padding:0;">
+        <div class="cart-total-row" style="margin-bottom:12px;">
+          <span id="staffTotalLabel" style="font-weight:600;">ยอดรวมโดยประมาณ</span>
+          <span class="cart-total-price num" id="staffTotalPrice">฿0</span>
+        </div>
+        <button type="button" class="btn btn-dark btn-block" id="closeStaffOverlay">กลับไปหน้าเมนู</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Table / Order Mode Quick Prompt Modal -->
+  <div class="modal-backdrop hidden" id="tableModal" role="dialog" aria-modal="true">
+    <div class="modal-sheet" style="max-width:380px;">
+      <div class="modal-header">
+        <h2 class="modal-title" id="tableModalTitle">ระบุเลขโต๊ะ</h2>
+        <button type="button" class="icon-close" id="closeTableModal" aria-label="ปิด">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <input type="text" id="tableModalInput" class="text-input" placeholder="เช่น 5 หรือ A2" style="text-align:center;font-size:20px;font-weight:600;">
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary btn-block" id="saveTableModalBtn">บันทึก</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/menu-app.js"></script>
+</body>
+</html>

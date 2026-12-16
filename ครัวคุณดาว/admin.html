@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#164234">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <title>จัดการเมนู — ครัวคุณดาว</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="top-bar">
+    <div class="container top-bar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2.5l2.4 5.9 6.1.6-4.7 4 1.4 6-5.2-3.2-5.2 3.2 1.4-6-4.7-4 6.1-.6L12 2.5z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title" style="font-size:18px;">จัดการเมนู — ครัวคุณดาว</h1>
+          <p class="brand-sub">เพิ่ม/ลบรายการ ปรับราคา และปิดเมนูที่หมดชั่วคราว</p>
+        </div>
+      </div>
+      <div class="desktop-nav-links">
+        <a href="orders.html" class="btn btn-sm btn-primary">รับออเดอร์</a>
+        <a href="kitchen.html" class="btn btn-sm btn-outline">หน้าจอครัว</a>
+        <a href="settings.html" class="btn btn-sm btn-outline">ตั้งค่าร้าน</a>
+        <a href="qr.html" class="btn btn-sm btn-outline">ป้าย QR</a>
+        <a href="index.html" class="btn btn-sm btn-outline">หน้าเมนู</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- PIN Lock Screen -->
+  <section class="pin-screen" id="pinScreen">
+    <div class="pin-card">
+      <div class="brand-mark" style="margin:0 auto 14px;width:52px;height:52px;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      </div>
+      <h2 style="margin:0;font-size:20px;">เข้าสู่ระบบจัดการร้าน</h2>
+      <p style="margin:6px 0 0;font-size:13.5px;color:var(--ink-secondary);">กรอกรหัส PIN สำหรับเจ้าของร้านหรือพนักงาน</p>
+      <form id="pinForm">
+        <input type="password" inputmode="numeric" id="pinInput" class="text-input pin-input" placeholder="••••" maxlength="12" autocomplete="off">
+        <div id="pinError" style="color:var(--danger);font-size:13px;margin-bottom:10px;min-height:18px;"></div>
+        <button type="submit" class="btn btn-primary btn-block">ปลดล็อกหน้าจัดการ</button>
+      </form>
+      <p style="margin:14px 0 0;font-size:12.5px;color:var(--ink-muted);">รหัส PIN เริ่มต้นคือ <strong>1234</strong> (เปลี่ยนได้ในแท็บตั้งค่าร้าน)</p>
+    </div>
+  </section>
+
+  <!-- Admin Dashboard -->
+  <main class="container hidden" id="adminMain" style="padding-top:22px;padding-bottom:60px;">
+    <div class="notice-bar" style="margin-top:0;margin-bottom:18px;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+      <div>
+        <strong>อัปเดตเมนูแบบเรียลไทม์:</strong> เมื่อเปิดใช้งานผ่าน <code>เริ่มระบบร้าน.bat</code> การแก้ไขราคา เพิ่ม/ลบเมนู หรือกดปิด "หมดชั่วคราว" ในหน้านี้จะ <strong>อัปเดตไปที่มือถือลูกค้าทุกคนทันที</strong> (และยังสามารถสำรองไฟล์หรือดาวน์โหลด <code>data.js</code> เก็บไว้ได้ในแท็บตั้งค่าร้าน)
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="admin-tabs">
+      <button type="button" class="cat-chip active" data-tab="items">รายการอาหาร (<span id="countItems">0</span>)</button>
+      <button type="button" class="cat-chip" data-tab="categories">หมวดหมู่ (<span id="countCats">0</span>)</button>
+      <button type="button" class="cat-chip" data-tab="settings">ส่งออก &amp; ตั้งค่าร้าน</button>
+    </div>
+
+    <!-- Tab 1: Menu Items -->
+    <section id="tabItems">
+      <div class="panel-card" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;flex:1;min-width:240px;">
+          <input type="search" id="adminSearch" class="text-input" placeholder="ค้นหาเมนู..." style="max-width:240px;">
+          <select id="adminCatFilter" class="select-input" style="max-width:200px;"></select>
+        </div>
+        <button type="button" class="btn btn-primary" id="addDishBtn">+ เพิ่มเมนูใหม่</button>
+      </div>
+      <div id="adminItemsList"></div>
+    </section>
+
+    <!-- Tab 2: Categories -->
+    <section id="tabCategories" class="hidden">
+      <div class="panel-card">
+        <h2 class="panel-title">เพิ่มหมวดหมู่ใหม่</h2>
+        <form id="addCatForm" class="form-grid cols-3" style="align-items:end;">
+          <div class="field">
+            <label for="newCatTh">ชื่อหมวดหมู่ (ภาษาไทย) *</label>
+            <input type="text" id="newCatTh" class="text-input" placeholder="เช่น อาหารทะเล" required>
+          </div>
+          <div class="field">
+            <label for="newCatEn">ชื่อหมวดหมู่ (ภาษาอังกฤษ)</label>
+            <input type="text" id="newCatEn" class="text-input" placeholder="e.g. Seafood">
+          </div>
+          <div>
+            <button type="submit" class="btn btn-primary btn-block">+ เพิ่มหมวดหมู่</button>
+          </div>
+        </form>
+      </div>
+      <div id="adminCatsList"></div>
+    </section>
+
+    <!-- Tab 3: Shop Settings & Export -->
+    <section id="tabSettings" class="hidden">
+      <div class="panel-card">
+        <h2 class="panel-title">นำออกไฟล์เพื่อเผยแพร่ (Publish &amp; Backup)</h2>
+        <p style="margin:0 0 14px;font-size:14px;color:var(--ink-secondary);">
+          เมื่อแก้ไขเมนูหรือราคาเสร็จแล้ว กดปุ่มด้านล่างเพื่อดาวน์โหลดไฟล์ <code>data.js</code> นำไปวางทับในโฟลเดอร์ <code>js/</code> ของเว็บไซต์
+        </p>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;">
+          <button type="button" class="btn btn-primary" id="exportDataJsBtn">ดาวน์โหลดไฟล์ data.js (อัปขึ้นเว็บ)</button>
+          <button type="button" class="btn btn-outline" id="exportJsonBtn">สำรองข้อมูล (.json)</button>
+          <label class="btn btn-outline" style="cursor:pointer;">
+            นำเข้าไฟล์สำรอง (.json)
+            <input type="file" id="importJsonInput" accept=".json,application/json" class="hidden">
+          </label>
+          <button type="button" class="btn btn-danger-soft" id="resetDefaultBtn">รีเซ็ตกลับเป็นเมนูตัวอย่าง</button>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <h2 class="panel-title">ข้อมูลร้านค้า</h2>
+        <form id="shopSettingsForm" class="form-grid cols-2">
+          <div class="field">
+            <label for="setShopNameTh">ชื่อร้าน (ไทย)</label>
+            <input type="text" id="setShopNameTh" class="text-input" required>
+          </div>
+          <div class="field">
+            <label for="setShopNameEn">ชื่อร้าน (อังกฤษ)</label>
+            <input type="text" id="setShopNameEn" class="text-input">
+          </div>
+          <div class="field">
+            <label for="setTaglineTh">คำโปรยใต้ชื่อร้าน (ไทย)</label>
+            <input type="text" id="setTaglineTh" class="text-input">
+          </div>
+          <div class="field">
+            <label for="setTaglineEn">คำโปรยใต้ชื่อร้าน (อังกฤษ)</label>
+            <input type="text" id="setTaglineEn" class="text-input">
+          </div>
+          <div class="field">
+            <label for="setHoursTh">เวลาเปิด-ปิด (ไทย)</label>
+            <input type="text" id="setHoursTh" class="text-input">
+          </div>
+          <div class="field">
+            <label for="setHoursEn">เวลาเปิด-ปิด (อังกฤษ)</label>
+            <input type="text" id="setHoursEn" class="text-input">
+          </div>
+          <div class="field">
+            <label for="setPhone">เบอร์โทรร้าน</label>
+            <input type="text" id="setPhone" class="text-input">
+          </div>
+          <div class="field">
+            <label for="setLineId">LINE ID ร้าน (เช่น @kruakhundao)</label>
+            <input type="text" id="setLineId" class="text-input">
+          </div>
+          <div class="field" style="grid-column:1 / -1;">
+            <label for="setNoticeTh">ข้อความประกาศหน้าร้าน (ไทย)</label>
+            <input type="text" id="setNoticeTh" class="text-input">
+          </div>
+          <div class="field" style="grid-column:1 / -1;">
+            <label for="setNoticeEn">ข้อความประกาศหน้าร้าน (อังกฤษ)</label>
+            <input type="text" id="setNoticeEn" class="text-input">
+          </div>
+          <div class="field">
+            <label for="setAdminPin">รหัส PIN เข้าหน้าจัดการ</label>
+            <input type="text" id="setAdminPin" class="text-input" maxlength="12" required>
+          </div>
+          <div style="display:flex;align-items:flex-end;">
+            <button type="submit" class="btn btn-primary btn-block">บันทึกข้อมูลร้าน</button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- Add / Edit Dish Modal -->
+  <div class="modal-backdrop hidden" id="editDishModal" role="dialog" aria-modal="true">
+    <div class="modal-sheet" style="max-width:580px;">
+      <div class="modal-header">
+        <h2 class="modal-title" id="editDishModalTitle">เพิ่มเมนูใหม่</h2>
+        <button type="button" class="icon-close" id="closeEditDishModal" aria-label="ปิด">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="editDishForm" style="display:flex;flex-direction:column;overflow:hidden;flex:1;">
+        <div class="modal-body">
+          <input type="hidden" id="dishId">
+          <div class="form-grid cols-2">
+            <div class="field">
+              <label for="dishNameTh">ชื่อเมนู (ภาษาไทย) *</label>
+              <input type="text" id="dishNameTh" class="text-input" required placeholder="เช่น ต้มยำกุ้งน้ำข้น">
+            </div>
+            <div class="field">
+              <label for="dishNameEn">ชื่อเมนู (ภาษาอังกฤษ)</label>
+              <input type="text" id="dishNameEn" class="text-input" placeholder="e.g. Creamy Tom Yum Goong">
+            </div>
+            <div class="field">
+              <label for="dishCat">หมวดหมู่ *</label>
+              <select id="dishCat" class="select-input" required></select>
+            </div>
+            <div class="field">
+              <label for="dishPrice">ราคาปกติ (บาท) *</label>
+              <input type="number" id="dishPrice" class="text-input num" min="0" step="1" required placeholder="120">
+            </div>
+            <div class="field" style="grid-column:1 / -1;">
+              <label for="dishDescTh">คำอธิบายสั้นๆ (ไทย)</label>
+              <input type="text" id="dishDescTh" class="text-input" placeholder="รายละเอียดวัตถุดิบหรือรสชาติ">
+            </div>
+            <div class="field" style="grid-column:1 / -1;">
+              <label for="dishDescEn">คำอธิบายสั้นๆ (อังกฤษ)</label>
+              <input type="text" id="dishDescEn" class="text-input" placeholder="Short English description">
+            </div>
+          </div>
+
+          <div class="option-group">
+            <div class="switch-row">
+              <div>
+                <strong style="font-size:14px;">มีตัวเลือกขนาด/แบบพิเศษ</strong>
+                <div style="font-size:12px;color:var(--ink-muted);">เช่น พิเศษ, จานใหญ่, หม้อไฟ</div>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" id="dishHasSpecial">
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="form-grid cols-3 hidden" id="specialFields" style="margin-top:10px;">
+              <div class="field">
+                <label for="dishSpecialLabelTh">ชื่อตัวเลือก (ไทย)</label>
+                <input type="text" id="dishSpecialLabelTh" class="text-input" placeholder="พิเศษ">
+              </div>
+              <div class="field">
+                <label for="dishSpecialLabelEn">ชื่อตัวเลือก (อังกฤษ)</label>
+                <input type="text" id="dishSpecialLabelEn" class="text-input" placeholder="Special">
+              </div>
+              <div class="field">
+                <label for="dishSpecialPrice">ราคาพิเศษ (บาท)</label>
+                <input type="number" id="dishSpecialPrice" class="text-input num" min="0" step="1" placeholder="180">
+              </div>
+            </div>
+          </div>
+
+          <div class="option-group form-grid cols-2">
+            <div class="switch-row">
+              <strong style="font-size:14px;">เลือกความเผ็ดได้</strong>
+              <label class="toggle-switch">
+                <input type="checkbox" id="dishHasSpice">
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="field">
+              <label for="dishSpiceLevel">สัญลักษณ์พริกบนการ์ด</label>
+              <select id="dishSpiceLevel" class="select-input">
+                <option value="0">ไม่แสดงพริก</option>
+                <option value="1">🌶 เผ็ดน้อย</option>
+                <option value="2">🌶🌶 เผ็ดกลาง</option>
+                <option value="3">🌶🌶🌶 เผ็ดจัดจ้าน</option>
+              </select>
+            </div>
+            <div class="switch-row">
+              <strong style="font-size:14px;">★ เมนูแนะนำ</strong>
+              <label class="toggle-switch">
+                <input type="checkbox" id="dishRecommended">
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="switch-row">
+              <strong style="font-size:14px;color:var(--danger);">หมดชั่วคราว</strong>
+              <label class="toggle-switch">
+                <input type="checkbox" id="dishSoldOut">
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="option-group">
+            <label class="option-label">รูปอาหาร</label>
+            <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+              <img id="dishImgPreview" class="admin-thumb" style="width:72px;height:72px;" alt="ตัวอย่างรูป">
+              <div style="flex:1;min-width:200px;display:flex;flex-direction:column;gap:8px;">
+                <input type="text" id="dishImage" class="text-input" placeholder="วางลิงก์รูป หรือกดอัปโหลดรูปจากเครื่อง">
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <label class="btn btn-sm btn-outline" style="cursor:pointer;">
+                    อัปโหลดรูปจากมือถือ/คอม
+                    <input type="file" id="dishImageFile" accept="image/*" class="hidden">
+                  </label>
+                  <button type="button" class="btn btn-sm btn-danger-soft" id="clearDishImgBtn">ลบรูป</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer" style="display:flex;gap:10px;justify-content:flex-end;">
+          <button type="button" class="btn btn-outline" id="cancelEditDishBtn">ยกเลิก</button>
+          <button type="submit" class="btn btn-primary">บันทึกเมนู</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/staff-nav.js"></script>
+  <script src="js/admin-app.js"></script>
+</body>
+</html>

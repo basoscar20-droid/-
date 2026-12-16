@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#164234">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <title>หน้าจอครัวทำอาหาร (KDS) — ครัวคุณดาว</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="top-bar">
+    <div class="wide-container top-bar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2.5l2.4 5.9 6.1.6-4.7 4 1.4 6-5.2-3.2-5.2 3.2 1.4-6-4.7-4 6.1-.6L12 2.5z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title" style="font-size:18px;">หน้าจอครัวทำอาหาร — ครัวคุณดาว</h1>
+          <p class="brand-sub">รวมเมนูซ้ำจากหลายโต๊ะให้อัตโนมัติ (เฉพาะรายการที่ยังไม่เริ่มทำ)</p>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span class="live-pill" id="liveStatusPill"><span class="live-dot"></span><span id="liveStatusText">เชื่อมต่อเรียลไทม์</span></span>
+        <button type="button" class="btn btn-sm btn-outline" id="soundToggleBtn">🔊 เสียง: เปิด</button>
+        <div class="desktop-nav-links">
+          <a href="orders.html" class="btn btn-sm btn-outline">← หน้าพนักงาน</a>
+          <a href="admin.html" class="btn btn-sm btn-outline">จัดการเมนู</a>
+          <a href="settings.html" class="btn btn-sm btn-outline">ตั้งค่าร้าน</a>
+          <a href="qr.html" class="btn btn-sm btn-outline">ป้าย QR</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wide-container" style="padding-top:18px;padding-bottom:60px;">
+    <div class="notice-bar hidden" id="serverWarn" style="background:var(--danger-soft);border-color:#f3c6c6;color:var(--danger);margin-bottom:16px;">
+      <strong>ไม่ได้เชื่อมต่อเซิร์ฟเวอร์ร้าน:</strong> กรุณาดับเบิลคลิกไฟล์ <code>เริ่มระบบร้าน.bat</code> ก่อน แล้วเปิดผ่าน <code>http://localhost:3000/kitchen.html</code>
+    </div>
+
+    <!-- View Mode Switch & Quick Info -->
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px;">
+      <div class="admin-tabs" style="margin-bottom:0;" id="kdsModeTabs">
+        <button type="button" class="cat-chip active" data-view="batch">รวมเมนูซ้ำ (แนะนำสำหรับครัว)</button>
+        <button type="button" class="cat-chip" data-view="byOrder">แยกตามโต๊ะ / บิล</button>
+      </div>
+      <div style="font-size:13px;color:var(--ink-secondary);">
+        💡 กด <strong>"เริ่มทำชุดนี้"</strong> เพื่อล็อกกระทะ ออเดอร์ใหม่ที่สั่งซ้ำทีหลังจะขึ้นชุดใหม่ไม่ปนกัน
+      </div>
+    </div>
+
+    <!-- Mobile Column Switcher (Phone Screens < 960px) -->
+    <div class="kds-mobile-tabs" id="kdsMobileTabs">
+      <button type="button" class="kds-mobile-tab active" data-mcol="pending">รอทำ (<span id="mCntPending">0</span>)</button>
+      <button type="button" class="kds-mobile-tab" data-mcol="cooking">กำลังทำ (<span id="mCntCooking">0</span>)</button>
+      <button type="button" class="kds-mobile-tab" data-mcol="done">เสร็จแล้ว (<span id="mCntDone">0</span>)</button>
+    </div>
+
+    <!-- Batch View (3 Columns: รอทำรวมเมนู | กำลังทำ | ทำสำเร็จแล้ว) -->
+    <section class="kds-columns" id="kdsBatchView">
+      <!-- Column 1: Pending (Auto-Merged) -->
+      <div class="kds-col" id="kdsColPending">
+        <div class="kds-col-head">
+          <h2 class="kds-col-title">
+            <span>รอทำ (รวมเมนูซ้ำ)</span>
+          </h2>
+          <span class="kds-count-badge num" id="cntPending">0</span>
+        </div>
+        <div id="colPending"></div>
+      </div>
+
+      <!-- Column 2: Cooking (Locked Batches) -->
+      <div class="kds-col mobile-hidden" id="kdsColCooking" style="background:#fff7ed;border-color:#fed7aa;">
+        <div class="kds-col-head" style="border-color:#fdba74;">
+          <h2 class="kds-col-title" style="color:#9a3412;">
+            <span>กำลังทำ (ล็อกชุดแล้ว)</span>
+          </h2>
+          <span class="kds-count-badge num" style="background:#ea580c;" id="cntCooking">0</span>
+        </div>
+        <div id="colCooking"></div>
+      </div>
+
+      <!-- Column 3: Done (Completed Dishes) -->
+      <div class="kds-col mobile-hidden" id="kdsColDone" style="background:#f0f7f3;border-color:var(--accent-border);">
+        <div class="kds-col-head" style="border-color:var(--accent-border);">
+          <h2 class="kds-col-title" style="color:var(--accent);">
+            <span>ทำสำเร็จแล้ว ✓</span>
+          </h2>
+          <span class="kds-count-badge num" style="background:var(--accent);" id="cntDone">0</span>
+        </div>
+        <div id="colDone"></div>
+      </div>
+    </section>
+
+    <!-- By-Order View (Optional Expediter View) -->
+    <section class="orders-grid hidden" id="kdsOrderView"></section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/staff-nav.js"></script>
+  <script src="js/kitchen-app.js"></script>
+</body>
+</html>

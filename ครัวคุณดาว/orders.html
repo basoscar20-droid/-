@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#164234">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <title>หน้าพนักงานรับออเดอร์ — ครัวคุณดาว</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="top-bar">
+    <div class="wide-container top-bar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2.5l2.4 5.9 6.1.6-4.7 4 1.4 6-5.2-3.2-5.2 3.2 1.4-6-4.7-4 6.1-.6L12 2.5z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title" style="font-size:18px;">หน้าพนักงานรับออเดอร์ — ครัวคุณดาว</h1>
+          <p class="brand-sub">ตรวจสอบและกดยืนยันออเดอร์ลูกค้า เพื่อส่งเข้าหน้าจอครัวทันที</p>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span class="live-pill" id="liveStatusPill"><span class="live-dot"></span><span id="liveStatusText">เชื่อมต่อเรียลไทม์</span></span>
+        <button type="button" class="btn btn-sm btn-outline" id="soundToggleBtn">🔊 เสียง: เปิด</button>
+        <div class="desktop-nav-links">
+          <a href="kitchen.html" class="btn btn-sm btn-primary">หน้าจอครัว →</a>
+          <a href="admin.html" class="btn btn-sm btn-outline">จัดการเมนู</a>
+          <a href="settings.html" class="btn btn-sm btn-outline">ตั้งค่าร้าน</a>
+          <a href="qr.html" class="btn btn-sm btn-outline">ป้าย QR</a>
+          <a href="index.html" class="btn btn-sm btn-outline">หน้าเมนู</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wide-container" style="padding-top:20px;padding-bottom:60px;">
+    <!-- Server Warning (if opened via file://) -->
+    <div class="notice-bar hidden" id="serverWarn" style="background:var(--danger-soft);border-color:#f3c6c6;color:var(--danger);margin-bottom:16px;">
+      <strong>ไม่ได้เชื่อมต่อเซิร์ฟเวอร์ร้าน:</strong> กรุณาดับเบิลคลิกไฟล์ <code>เริ่มระบบร้าน.bat</code> ก่อน แล้วเปิดผ่าน <code>http://localhost:3000/orders.html</code> เพื่อให้รับออเดอร์จากมือถือลูกค้าได้แบบเรียลไทม์ครับ
+    </div>
+
+    <!-- KPI Strip -->
+    <section class="kpi-strip">
+      <div class="kpi-card" id="kpiPendingCard">
+        <div class="kpi-label">รอยืนยัน (ต้องกดรับ)</div>
+        <div class="kpi-val num" id="kpiPending">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">อยู่ในครัว (กำลังทำ)</div>
+        <div class="kpi-val num" id="kpiKitchen">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">เสร็จพร้อมเสิร์ฟ / รับ</div>
+        <div class="kpi-val num" id="kpiReady" style="color:var(--accent);">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">สั่งกลับบ้าน (กำลังดำเนินการ)</div>
+        <div class="kpi-val num" id="kpiTakeaway">0</div>
+      </div>
+    </section>
+
+    <!-- Tabs & Filter -->
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:16px;">
+      <div class="admin-tabs" style="margin-bottom:0;" id="orderTabs">
+        <button type="button" class="cat-chip active" data-tab="pending">รอยืนยัน (<span id="tabCntPending">0</span>)</button>
+        <button type="button" class="cat-chip" data-tab="active">กำลังทำในครัว (<span id="tabCntActive">0</span>)</button>
+        <button type="button" class="cat-chip" data-tab="ready">พร้อมเสิร์ฟ/รับ (<span id="tabCntReady">0</span>)</button>
+        <button type="button" class="cat-chip" data-tab="takeaway">🛍 สั่งกลับบ้าน (<span id="tabCntTakeaway">0</span>)</button>
+        <button type="button" class="cat-chip" data-tab="history">เสร็จสิ้น/ยกเลิก (<span id="tabCntHistory">0</span>)</button>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="btn btn-sm btn-outline" id="refreshBtn">รีเฟรช</button>
+        <button type="button" class="btn btn-sm btn-danger-soft hidden" id="clearHistoryBtn">ล้างประวัติที่เสร็จแล้ว</button>
+      </div>
+    </div>
+
+    <!-- Orders Grid -->
+    <section class="orders-grid" id="ordersGrid"></section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/staff-nav.js"></script>
+  <script src="js/orders-app.js"></script>
+</body>
+</html>
