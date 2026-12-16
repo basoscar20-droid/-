@@ -97,6 +97,16 @@
       cancelled: `<span class="status-pill cancelled">ยกเลิกแล้ว</span>`
     };
 
+    const payStatus = ord.paymentStatus || "unpaid";
+    const payBadgeHtml =
+      ord.status === "cancelled" || ord.status === "pending"
+        ? ""
+        : payStatus === "paid"
+        ? `<span class="pay-badge paid">✓ จ่ายแล้ว</span>`
+        : payStatus === "partial"
+        ? `<span class="pay-badge partial">✂️ จ่ายบางส่วน</span>`
+        : `<span class="pay-badge unpaid">ยังไม่จ่าย</span>`;
+
     const doneCount = ord.items.filter((i) => i.kitchenStatus === "done").length;
 
     const linesHtml = ord.items
@@ -168,7 +178,10 @@
             ${takeawayMeta}
             <div style="font-size:12px;color:var(--ink-muted);margin-top:5px;">สั่งเมื่อ ${Api.formatTime(ord.createdAt)} (${timeLabel})</div>
           </div>
-          <div>${statusBadgeMap[ord.status] || ""}</div>
+          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;">
+            ${statusBadgeMap[ord.status] || ""}
+            ${payBadgeHtml}
+          </div>
         </div>
 
         <div class="order-ticket-body">${linesHtml}</div>
@@ -176,7 +189,10 @@
         <div class="order-ticket-foot">
           <div style="display:flex;justify-content:space-between;align-items:center;">
             <span style="font-size:13.5px;color:var(--ink-secondary);">ยอดรวม (${ord.items.reduce((s, i) => s + i.qty, 0)} จาน)</span>
-            <strong class="num" style="font-size:18px;color:var(--accent);">${Store.formatPrice(ord.totalAmount)}</strong>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <strong class="num" style="font-size:18px;color:var(--accent);">${Store.formatPrice(ord.totalAmount)}</strong>
+              ${ord.status !== "pending" && ord.status !== "cancelled" && payStatus !== "paid" ? `<a href="billing.html" class="btn btn-sm btn-outline" style="height:30px;">💳 เช็คบิล</a>` : ""}
+            </div>
           </div>
           ${actionsHtml}
         </div>
@@ -284,6 +300,7 @@
     },
     order_updated: () => loadOrders(),
     kitchen_updated: () => loadOrders(),
+    billing_updated: () => loadOrders(),
     orders_cleared: () => loadOrders()
   });
 

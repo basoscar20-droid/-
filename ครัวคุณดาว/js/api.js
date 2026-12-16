@@ -69,6 +69,13 @@ window.KruaApi = (function () {
     });
   }
 
+  async function payBill(payload) {
+    return request("/api/billing/pay", {
+      method: "POST",
+      body: payload
+    });
+  }
+
   async function clearOrderHistory() {
     return request("/api/orders/history", { method: "DELETE" });
   }
@@ -84,7 +91,7 @@ window.KruaApi = (function () {
       es.addEventListener("connected", () => {
         if (handlers.onConnect) handlers.onConnect();
       });
-      ["order_created", "order_updated", "kitchen_updated", "menu_updated", "orders_cleared"].forEach((evt) => {
+      ["order_created", "order_updated", "kitchen_updated", "billing_updated", "menu_updated", "orders_cleared"].forEach((evt) => {
         es.addEventListener(evt, (e) => {
           let payload = {};
           try {
@@ -170,6 +177,7 @@ window.KruaApi = (function () {
     fetchOrderById,
     updateOrderStatus,
     updateKitchenItems,
+    payBill,
     clearOrderHistory,
     subscribeEvents,
     playDing,

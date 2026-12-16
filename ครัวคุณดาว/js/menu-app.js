@@ -8,14 +8,19 @@
   let data = Store.loadData();
   let cart = Store.loadCart();
   let lang = Store.loadLang();
-  let tableNo = Store.loadTable();
   let activeCategory = "all";
   let searchQuery = "";
 
-  // Order Mode: dinein | takeaway
+  // ล็อกโต๊ะและโหมดตาม QR ที่สแกน (ห้ามลูกค้ากดเปลี่ยนโต๊ะหรือสลับโหมดเอง)
   const urlParams = new URLSearchParams(window.location.search);
-  const urlMode = urlParams.get("mode");
-  let orderType = urlMode === "takeaway" ? "takeaway" : "dinein";
+  const rawUrlTable = (urlParams.get("table") || "").trim().slice(0, 20);
+  const urlMode = (urlParams.get("mode") || "").trim().toLowerCase();
+  const isTableLocked = Boolean(rawUrlTable);
+  const isTakeawayLocked = !isTableLocked && urlMode === "takeaway";
+  const isScanLocked = isTableLocked || isTakeawayLocked;
+
+  let tableNo = isTableLocked ? rawUrlTable : Store.loadTable();
+  let orderType = isTableLocked ? "dinein" : (isTakeawayLocked ? "takeaway" : "dinein");
   let takeawayInfo = loadTakeawayInfo();
 
   // Active tracked order IDs on this customer device
@@ -162,15 +167,16 @@
     $("footerShopName").textContent = displayShopName;
     $("footerShopPhone").textContent = shop.phone ? ` • ${shop.phone}` : "";
 
-    $("linkOrders").textContent = t("footerOrders");
-    $("linkKitchen").textContent = t("footerKitchen");
-    $("linkManage").textContent = t("footerManage");
-    if ($("linkSettings")) $("linkSettings").textContent = lang === "en" ? "Shop Settings" : "ตั้งค่าร้าน";
-    $("linkQr").textContent = t("footerQr");
-
     // Table / Takeaway Pill
     const tableBtn = $("headerTableBtn");
     const tableText = $("headerTableText");
+    tableBtn.classList.toggle("locked", isScanLocked);
+    if (isScanLocked) {
+      tableBtn.setAttribute("aria-disabled", "true");
+    } else {
+      tableBtn.removeAttribute("aria-disabled");
+    }
+
     if (orderType === "takeaway") {
       tableBtn.classList.remove("empty");
       tableText.textContent = lang === "en" ? "Takeaway" : "กลับบ้าน";
@@ -180,6 +186,32 @@
     } else {
       tableBtn.classList.add("empty");
       tableText.textContent = t("tableLabel");
+    }
+
+    // แถบแสดงเลขโต๊ะ / สั่งกลับบ้านขนาดใหญ่ชัดเจนเมื่อสแกน QR เข้ามา
+    const scanBanner = $("scanTableBanner");
+    if (scanBanner) {
+      if (isTableLocked) {
+        scanBanner.classList.remove("hidden");
+        $("scanTableIcon").textContent = "🍽";
+        $("scanTableSub").textContent = lang === "en" ? "Ordering for" : "กำลังสั่งอาหารสำหรับ";
+        $("scanTableTitle").textContent = `${t("tableLabel")} ${tableNo}`;
+        $("scanTableLock").textContent = lang === "en" ? "Verified QR" : "ล็อกตามป้ายโต๊ะ";
+      } else if (isTakeawayLocked) {
+        scanBanner.classList.remove("hidden");
+        $("scanTableIcon").textContent = "🛍";
+        $("scanTableSub").textContent = lang === "en" ? "Order Mode" : "รูปแบบการสั่ง";
+        $("scanTableTitle").textContent = t("takeawayTab");
+        $("scanTableLock").textContent = lang === "en" ? "Takeaway QR" : "สั่งกลับบ้าน";
+      } else {
+        scanBanner.classList.add("hidden");
+      }
+    }
+
+    // ซ่อนลิงก์หลังร้านเมื่อลูกค้าสแกนมาจากป้าย QR โต๊ะหรือสั่งกลับบ้าน
+    const footerLinks = document.querySelector(".footer-links");
+    if (footerLinks) {
+      footerLinks.classList.toggle("hidden", isScanLocked);
     }
 
     document.querySelectorAll(".lang-btn").forEach((btn) => {
@@ -702,27 +734,49 @@
         ? ["ASAP (~15–20 min)", "In 30 mins", "11:30", "12:00", "12:30", "13:00", "17:30", "18:00"]
         : ["รับทันที (~15-20 นาที)", "อีก 30 นาที", "11:30 น.", "12:00 น.", "12:30 น.", "13:00 น.", "17:30 น.", "18:00 น."];
 
-    let html = `
-      <div class="segmented" role="tablist">
-        <button type="button" class="segmented-btn ${orderType === "dinein" ? "active" : ""}" data-order-type="dinein">
-          🍽 ${escapeHtml(t("dineInTab"))}
-        </button>
-        <button type="button" class="segmented-btn ${orderType === "takeaway" ? "active" : ""}" data-order-type="takeaway">
-          🛍 ${escapeHtml(t("takeawayTab"))}
-        </button>
-      </div>
-    `;
-
-    if (orderType === "dinein") {
+    let html = "";
+    if (!isScanLocked) {
       html += `
-        <div class="table-input-box">
-          <label for="cartTableInput">${escapeHtml(t("tablePrompt"))}</label>
-          <input type="text" id="cartTableInput" class="text-input" value="${escapeHtml(tableNo)}" placeholder="${escapeHtml(t("tableSelectPlaceholder"))}">
+        <div class="segmented" role="tablist">
+          <button type="button" class="segmented-btn ${orderType === "dinein" ? "active" : ""}" data-order-type="dinein">
+            🍽 ${escapeHtml(t("dineInTab"))}
+          </button>
+          <button type="button" class="segmented-btn ${orderType === "takeaway" ? "active" : ""}" data-order-type="takeaway">
+            🛍 ${escapeHtml(t("takeawayTab"))}
+          </button>
         </div>
       `;
+    }
+
+    if (orderType === "dinein") {
+      if (isTableLocked) {
+        const lockedLabel = lang === "en" ? "Locked to QR" : "ล็อกตาม QR ที่สแกน";
+        html += `
+          <div class="table-input-box locked-scan-box">
+            <span style="font-family:var(--font-display);font-weight:700;font-size:15.5px;color:var(--accent);">
+              🍽 ${escapeHtml(t("dineInTab"))} • ${escapeHtml(t("tableLabel"))} ${escapeHtml(tableNo)}
+            </span>
+            <span class="badge badge-rec">${escapeHtml(lockedLabel)}</span>
+          </div>
+        `;
+      } else {
+        html += `
+          <div class="table-input-box">
+            <label for="cartTableInput">${escapeHtml(t("tablePrompt"))}</label>
+            <input type="text" id="cartTableInput" class="text-input" value="${escapeHtml(tableNo)}" placeholder="${escapeHtml(t("tableSelectPlaceholder"))}">
+          </div>
+        `;
+      }
     } else {
+      const lockedTkHeader = isTakeawayLocked
+        ? `<div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:6px;border-bottom:1px solid var(--border);margin-bottom:2px;">
+             <strong style="font-size:14.5px;color:var(--ink);">🛍 ${escapeHtml(t("takeawayTab"))}</strong>
+             <span class="badge badge-rec">${lang === "en" ? "Locked to QR" : "ล็อกตาม QR ที่สแกน"}</span>
+           </div>`
+        : "";
       html += `
         <div class="takeaway-box">
+          ${lockedTkHeader}
           <div class="form-grid cols-2" style="gap:10px;">
             <div class="field">
               <label for="tkNameInput">${escapeHtml(t("takeawayNameLabel"))}</label>
@@ -839,6 +893,13 @@
     if (data.shop.isOpen === false) {
       showToast(lang === "en" ? (data.shop.closedMessageEn || "Shop is currently closed") : (data.shop.closedMessageTh || "ขณะนี้ร้านปิดรับออเดอร์ชั่วคราว"));
       return;
+    }
+
+    if (isTableLocked) {
+      orderType = "dinein";
+      tableNo = rawUrlTable;
+    } else if (isTakeawayLocked) {
+      orderType = "takeaway";
     }
 
     if (orderType === "dinein" && !tableNo.trim()) {
@@ -1041,8 +1102,14 @@
             <div style="margin-top:6px;font-size:14px;font-weight:600;color:var(--accent);">${escapeHtml(getOrderStatusText(ord))}</div>
             ${stepsHtml}
             <div>${itemsHtml}</div>
-            <div style="display:flex;justify-content:space-between;padding-top:10px;border-top:1px solid var(--border);margin-top:6px;font-weight:600;">
-              <span>${escapeHtml(t("totalLabel"))}</span>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding-top:10px;border-top:1px solid var(--border);margin-top:6px;font-weight:600;">
+              <span>${escapeHtml(t("totalLabel"))} ${
+                ord.paymentStatus === "paid"
+                  ? `<span class="pay-badge paid" style="margin-left:6px;">${lang === "en" ? "Paid ✓" : "ชำระเงินแล้ว ✓"}</span>`
+                  : ord.paymentStatus === "partial"
+                  ? `<span class="pay-badge partial" style="margin-left:6px;">${lang === "en" ? "Partially Paid" : "ชำระแล้วบางส่วน"}</span>`
+                  : ""
+              }</span>
               <span class="num" style="color:var(--accent);">${Store.formatPrice(ord.totalAmount, currency)}</span>
             </div>
           </div>
@@ -1258,6 +1325,7 @@
     $("cartModalBody").addEventListener("click", (e) => {
       const modeBtn = e.target.closest("[data-order-type]");
       if (modeBtn) {
+        if (isScanLocked) return;
         orderType = modeBtn.dataset.orderType;
         renderHeader();
         renderCartModal();
@@ -1334,8 +1402,9 @@
       }
     });
 
-    // Table Quick Modal
+    // Table Quick Modal (disabled when table/mode is locked by scanned QR)
     $("headerTableBtn").addEventListener("click", () => {
+      if (isScanLocked) return;
       $("tableModalInput").value = tableNo;
       $("tableModal").classList.remove("hidden");
       setTimeout(() => $("tableModalInput").focus(), 60);
@@ -1345,6 +1414,7 @@
       if (e.target === $("tableModal")) $("tableModal").classList.add("hidden");
     });
     $("saveTableModalBtn").addEventListener("click", () => {
+      if (isScanLocked) return;
       tableNo = $("tableModalInput").value.trim();
       orderType = "dinein";
       Store.saveTable(tableNo);
@@ -1381,7 +1451,8 @@
         }
       },
       order_updated: () => refreshTrackedOrders(),
-      kitchen_updated: () => refreshTrackedOrders()
+      kitchen_updated: () => refreshTrackedOrders(),
+      billing_updated: () => refreshTrackedOrders()
     });
   }
 

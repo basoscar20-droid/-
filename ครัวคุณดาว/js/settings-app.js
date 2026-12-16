@@ -46,10 +46,26 @@
     $("setMapsUrl").value = s.mapsUrl || "";
     $("setNoticeTh").value = s.noticeTh || "";
     $("setNoticeEn").value = s.noticeEn || "";
+    $("setBankInfoTh").value = s.bankInfoTh || "";
+    updatePromptPayPreview(s.promptPayQr || "");
     $("setPublicUrl").value =
       s.publicUrl ||
       (window.location.protocol === "https:" ? window.location.origin + "/" : "");
     $("setAdminPin").value = s.adminPin || "1234";
+  }
+
+  function updatePromptPayPreview(src) {
+    const img = $("promptPayPreviewImg");
+    const emptyTxt = $("promptPayEmptyText");
+    if (src) {
+      img.src = src;
+      img.classList.remove("hidden");
+      emptyTxt.classList.add("hidden");
+    } else {
+      img.removeAttribute("src");
+      img.classList.add("hidden");
+      emptyTxt.classList.remove("hidden");
+    }
   }
 
   async function saveAll() {
@@ -134,6 +150,7 @@
     data.shop.mapsUrl = $("setMapsUrl").value.trim();
     data.shop.noticeTh = $("setNoticeTh").value.trim();
     data.shop.noticeEn = $("setNoticeEn").value.trim();
+    data.shop.bankInfoTh = $("setBankInfoTh").value.trim();
     data.shop.publicUrl = $("setPublicUrl").value.trim();
     data.shop.adminPin = $("setAdminPin").value.trim() || "1234";
 
@@ -188,6 +205,58 @@
     };
     reader.readAsText(file);
     e.target.value = "";
+  });
+
+  $("promptPayFileInput").addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function (ev) {
+      const img = new Image();
+      img.onload = async function () {
+        // Keep PromptPay QR razor sharp (up to 720px) so banking apps scan instantly
+        const MAX = 720;
+        let w = img.width;
+        let h = img.height;
+        if (w > h && w > MAX) {
+          h = Math.round((h * MAX) / w);
+          w = MAX;
+        } else if (h > MAX) {
+          w = Math.round((w * MAX) / h);
+          h = MAX;
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        const qrDataUrl = canvas.toDataURL("image/jpeg", 0.9);
+        data.shop.promptPayQr = qrDataUrl;
+        updatePromptPayPreview(qrDataUrl);
+        try {
+          await saveAll();
+          showToast("อัปโหลดและบันทึกรูป QR พร้อมเพย์เรียบร้อยแล้ว");
+        } catch (err) {
+          showToast("แนบรูป QR พร้อมเพย์แล้ว กดบันทึกด้านล่าง");
+        }
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  });
+
+  $("clearPromptPayBtn").addEventListener("click", async () => {
+    data.shop.promptPayQr = "";
+    updatePromptPayPreview("");
+    try {
+      await saveAll();
+    } catch (e) {
+      // ignore
+    }
+    showToast("ลบรูป QR พร้อมเพย์แล้ว");
   });
 
   checkPinSession();

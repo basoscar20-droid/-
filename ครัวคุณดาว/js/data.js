@@ -14,6 +14,8 @@ window.KRUA_DEFAULT_DATA = {
     addressTh: "",
     mapsUrl: "",
     publicUrl: "",
+    promptPayQr: "",
+    bankInfoTh: "",
     isOpen: true,
     closedMessageTh: "ขณะนี้ร้านปิดให้บริการชั่วคราว สามารถเปิดดูรายการอาหารและราคาไว้ล่วงหน้าได้ครับ",
     closedMessageEn: "We are currently closed for online orders. Feel free to browse our menu!",
