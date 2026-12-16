@@ -242,7 +242,10 @@ function serveStatic(reqPath, res) {
     const mime = MIME_TYPES[ext] || "application/octet-stream";
     res.writeHead(200, {
       "Content-Type": mime,
-      "Cache-Control": ext === ".jpg" || ext === ".png" || ext === ".svg" ? "public, max-age=3600" : "no-cache"
+      "Cache-Control":
+        ext === ".jpg" || ext === ".png" || ext === ".svg"
+          ? "public, max-age=3600"
+          : "no-store, no-cache, must-revalidate"
     });
     fs.createReadStream(resolved).pipe(res);
   });
