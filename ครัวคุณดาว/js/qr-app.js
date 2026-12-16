@@ -149,7 +149,7 @@
           fileLabel: `เมนูกลาง-${i + 1}`,
           tag: "เมนูอาหารออนไลน์ • Digital Menu",
           cta: "สแกนเพื่อดูเมนูและสั่งอาหาร / Scan for Menu",
-          url: buildUrl(baseUrl, ""),
+          url: buildUrl(baseUrl, "mode=menu"),
           tagBg: "#164234"
         });
       }

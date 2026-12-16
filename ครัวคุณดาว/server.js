@@ -214,8 +214,15 @@ function recomputeOrderStatus(order) {
 
 // ---------- Static File Server ----------
 function serveStatic(reqPath, res) {
-  let cleanPath = decodeURIComponent(reqPath.split("?")[0]);
-  if (cleanPath === "/" || cleanPath === "") cleanPath = "/index.html";
+  const [rawPath, rawQuery = ""] = reqPath.split("?");
+  let cleanPath = decodeURIComponent(rawPath);
+  if (cleanPath === "/" || cleanPath === "") {
+    const params = new URLSearchParams(rawQuery);
+    const isCustomerScan = params.has("table") || params.has("mode") || params.has("suggest");
+    // หน้าแรกของเว็บหลัก (/) เข้าหลังบ้านร้านอาหาร (orders.html + PIN) เลย
+    // หากลูกค้าสแกน QR (?table=... / ?mode=...) จะเข้าหน้าสั่งอาหาร (index.html) ทันที
+    cleanPath = isCustomerScan ? "/index.html" : "/orders.html";
+  }
 
   const resolved = path.normalize(path.join(ROOT_DIR, cleanPath));
   if (!resolved.startsWith(ROOT_DIR)) {
