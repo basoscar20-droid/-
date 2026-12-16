@@ -159,6 +159,34 @@ function nextOrderNumber() {
   return "#" + String(db.orderSeq).padStart(3, "0");
 }
 
+function recomputePaymentStatus(order) {
+  const items = order.items || [];
+  let totalQty = 0;
+  let paidQtyTotal = 0;
+  let paidAmount = 0;
+  for (const it of items) {
+    const qty = Number(it.qty) || 0;
+    const paidQty = Math.min(qty, Math.max(0, Number(it.paidQty) || 0));
+    it.paidQty = paidQty;
+    totalQty += qty;
+    paidQtyTotal += paidQty;
+    paidAmount += paidQty * (Number(it.unitPrice) || 0);
+  }
+  order.paidAmount = paidAmount;
+  if (totalQty === 0 || paidQtyTotal === 0) {
+    order.paymentStatus = "unpaid";
+  } else if (paidQtyTotal >= totalQty) {
+    order.paymentStatus = "paid";
+    if (!order.paidAt) order.paidAt = new Date().toISOString();
+    if (order.status === "ready") {
+      order.status = "completed";
+      if (!order.completedAt) order.completedAt = order.paidAt;
+    }
+  } else {
+    order.paymentStatus = "partial";
+  }
+}
+
 function recomputeOrderStatus(order) {
   if (order.status === "pending" || order.status === "cancelled" || order.status === "completed") {
     return;
@@ -170,7 +198,12 @@ function recomputeOrderStatus(order) {
   const anyCookingOrDone = items.some((it) => it.kitchenStatus === "cooking" || it.kitchenStatus === "done");
 
   if (allDone) {
-    order.status = "ready";
+    if (order.paymentStatus === "paid") {
+      order.status = "completed";
+      if (!order.completedAt) order.completedAt = new Date().toISOString();
+    } else {
+      order.status = "ready";
+    }
     if (!order.readyAt) order.readyAt = new Date().toISOString();
   } else if (anyCookingOrDone) {
     order.status = "cooking";
@@ -339,6 +372,7 @@ const server = http.createServer(async (req, res) => {
           note: String(it.note || "").trim().slice(0, 140),
           unitPrice,
           qty,
+          paidQty: 0,
           kitchenStatus: "pending", // pending | cooking | done
           batchId: null,
           startedAt: null,
@@ -355,6 +389,10 @@ const server = http.createServer(async (req, res) => {
         customerPhone,
         pickupTime: pickupTime || (orderType === "takeaway" ? "รับทันที (~15-20 นาที)" : ""),
         status: "pending", // pending -> confirmed -> cooking -> ready -> completed (or cancelled)
+        paymentStatus: "unpaid", // unpaid | partial | paid
+        paidAmount: 0,
+        paidAt: null,
+        payments: [],
         totalAmount,
         items: orderItems,
         createdAt: nowIso,
@@ -464,6 +502,98 @@ const server = http.createServer(async (req, res) => {
       saveDb();
       broadcast("kitchen_updated", { orders: touchedOrders, nextStatus });
       sendJson(res, 200, { ok: true, updatedCount: touchedOrders.length });
+    } catch (e) {
+      sendJson(res, 400, { error: e.message });
+    }
+    return;
+  }
+
+  // 8b. Billing Payment Endpoint (Supports Full Bill OR Split Payment By Dish + Cash Change + Transfer)
+  if (req.method === "POST" && pathname === "/api/billing/pay") {
+    try {
+      const body = await readJsonBody(req);
+      const selections = Array.isArray(body.selections) ? body.selections : [];
+      const method = body.method === "transfer" ? "transfer" : "cash";
+      if (!selections.length) {
+        return sendJson(res, 400, { error: "กรุณาเลือกรายการอาหารที่จะชำระเงินอย่างน้อย 1 รายการ" });
+      }
+
+      // Validate all selections first (atomic check)
+      const resolved = [];
+      let totalToPay = 0;
+      for (const sel of selections) {
+        const order = db.orders.find((o) => o.id === sel.orderId);
+        if (!order || order.status === "cancelled") {
+          return sendJson(res, 404, { error: "ไม่พบออเดอร์หรือออเดอร์ถูกยกเลิกแล้ว" });
+        }
+        const item = (order.items || []).find((i) => i.lineId === sel.lineId);
+        if (!item) {
+          return sendJson(res, 404, { error: "ไม่พบรายการอาหารที่เลือก" });
+        }
+        const alreadyPaid = Number(item.paidQty) || 0;
+        const remaining = (Number(item.qty) || 0) - alreadyPaid;
+        const payQty = parseInt(sel.payQty, 10) || 0;
+        if (payQty <= 0 || payQty > remaining) {
+          return sendJson(res, 400, { error: `จำนวนชำระของ "${item.nameTh}" ไม่ถูกต้อง (คงเหลือ ${remaining})` });
+        }
+        const lineAmount = payQty * (Number(item.unitPrice) || 0);
+        totalToPay += lineAmount;
+        resolved.push({ order, item, payQty, lineAmount });
+      }
+
+      const receivedAmount =
+        method === "cash"
+          ? (body.receivedAmount != null && body.receivedAmount !== "" ? Number(body.receivedAmount) : totalToPay)
+          : totalToPay;
+
+      if (method === "cash" && (isNaN(receivedAmount) || receivedAmount < totalToPay)) {
+        return sendJson(res, 400, { error: "จำนวนเงินสดที่รับมาน้อยกว่ายอดที่ต้องชำระ" });
+      }
+
+      const changeAmount = method === "cash" ? Math.max(0, receivedAmount - totalToPay) : 0;
+      const nowIso = new Date().toISOString();
+      const paymentId = "pay_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5);
+
+      // Group touched orders to attach payment records cleanly
+      const byOrder = new Map();
+      for (const r of resolved) {
+        r.item.paidQty = (Number(r.item.paidQty) || 0) + r.payQty;
+        if (!byOrder.has(r.order.id)) {
+          byOrder.set(r.order.id, { order: r.order, amount: 0, summaries: [] });
+        }
+        const bucket = byOrder.get(r.order.id);
+        bucket.amount += r.lineAmount;
+        bucket.summaries.push(`${r.item.nameTh} ×${r.payQty}`);
+      }
+
+      const touchedOrders = [];
+      for (const bucket of byOrder.values()) {
+        if (!Array.isArray(bucket.order.payments)) bucket.order.payments = [];
+        bucket.order.payments.push({
+          id: paymentId,
+          method,
+          amount: bucket.amount,
+          receivedAmount: byOrder.size === 1 ? receivedAmount : bucket.amount,
+          changeAmount: byOrder.size === 1 ? changeAmount : 0,
+          itemsSummary: bucket.summaries.join(", "),
+          paidAt: nowIso
+        });
+        recomputePaymentStatus(bucket.order);
+        touchedOrders.push(bucket.order);
+      }
+
+      saveDb();
+      const receipt = {
+        id: paymentId,
+        method,
+        amount: totalToPay,
+        receivedAmount,
+        changeAmount,
+        itemsSummary: resolved.map((r) => `${r.item.nameTh} ×${r.payQty}`).join(", "),
+        paidAt: nowIso
+      };
+      broadcast("billing_updated", { receipt, orderIds: touchedOrders.map((o) => o.id) });
+      sendJson(res, 200, { ok: true, receipt, orders: touchedOrders });
     } catch (e) {
       sendJson(res, 400, { error: e.message });
     }

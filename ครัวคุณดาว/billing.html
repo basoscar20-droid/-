@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#164234">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <title>เช็คบิล / คิดเงิน — ครัวคุณดาว</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="top-bar">
+    <div class="wide-container top-bar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title" style="font-size:18px;">เช็คบิล / คิดเงิน — ครัวคุณดาว</h1>
+          <p class="brand-sub">รับเงินสดคำนวณเงินทอน โอนพร้อมเพย์ และแยกจ่ายทีละจานในบิลเดียว</p>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span class="live-pill" id="liveStatusPill"><span class="live-dot"></span><span id="liveStatusText">เชื่อมต่อเรียลไทม์</span></span>
+        <div class="desktop-nav-links">
+          <a href="orders.html" class="btn btn-sm btn-outline">รับออเดอร์</a>
+          <a href="kitchen.html" class="btn btn-sm btn-outline">หน้าครัว</a>
+          <a href="admin.html" class="btn btn-sm btn-outline">จัดการเมนู</a>
+          <a href="settings.html" class="btn btn-sm btn-outline">ตั้งค่าร้าน</a>
+          <a href="qr.html" class="btn btn-sm btn-outline">ป้าย QR</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wide-container" style="padding-top:18px;padding-bottom:40px;">
+    <!-- KPI Strip -->
+    <section class="kpi-strip">
+      <div class="kpi-card" id="kpiUnpaidCard">
+        <div class="kpi-label">รอชำระเงิน (คงเหลือ)</div>
+        <div class="kpi-val num" id="kpiUnpaidTotal" style="color:var(--danger);">฿0</div>
+        <div style="font-size:12px;color:var(--ink-muted);" id="kpiUnpaidCount">0 บิล</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">💵 รับเงินสดวันนี้</div>
+        <div class="kpi-val num" id="kpiCashToday">฿0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">📲 รับโอนวันนี้</div>
+        <div class="kpi-val num" id="kpiTransferToday">฿0</div>
+      </div>
+      <div class="kpi-card" style="background:var(--accent-soft);border-color:var(--accent-border);">
+        <div class="kpi-label" style="color:var(--accent);">รวมรายรับทั้งหมดวันนี้</div>
+        <div class="kpi-val num" id="kpiGrandToday" style="color:var(--accent);">฿0</div>
+      </div>
+    </section>
+
+    <!-- Tabs -->
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:16px;">
+      <div class="admin-tabs" style="margin-bottom:0;" id="billingTabs">
+        <button type="button" class="cat-chip active" data-tab="unpaid">ยังไม่จ่าย / ค้างชำระ (<span id="tabCntUnpaid">0</span>)</button>
+        <button type="button" class="cat-chip" data-tab="paid">จ่ายครบแล้ว (<span id="tabCntPaid">0</span>)</button>
+      </div>
+      <a href="settings.html" class="btn btn-sm btn-outline">ตั้งค่า QR พร้อมเพย์</a>
+    </div>
+
+    <!-- Bills Grid -->
+    <section class="orders-grid" id="billsGrid"></section>
+  </main>
+
+  <!-- Checkout / Split-Payment Modal -->
+  <div class="modal-backdrop hidden" id="payModal" role="dialog" aria-modal="true">
+    <div class="modal-sheet" style="max-width:580px;">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="payModalTitle">เช็คบิล โต๊ะ 1</h2>
+          <div style="font-size:12.5px;color:var(--ink-secondary);" id="payModalSub">เลือกรูปแบบการชำระเงิน</div>
+        </div>
+        <button type="button" class="icon-close" id="closePayModal" aria-label="ปิด">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" id="payModalBody"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary btn-block" id="confirmPayBtn" style="height:48px;font-size:16px;font-weight:600;">
+          ✓ ยืนยันรับเงิน ฿0
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/staff-auth.js"></script>
+  <script src="js/staff-nav.js"></script>
+  <script src="js/billing-app.js"></script>
+</body>
+</html>

@@ -32,9 +32,9 @@
       <div class="desktop-nav-links">
         <a href="orders.html" class="btn btn-sm btn-primary">รับออเดอร์</a>
         <a href="kitchen.html" class="btn btn-sm btn-outline">หน้าครัว</a>
+        <a href="billing.html" class="btn btn-sm btn-outline">เช็คบิล</a>
         <a href="admin.html" class="btn btn-sm btn-outline">จัดการเมนู</a>
         <a href="qr.html" class="btn btn-sm btn-outline">ป้าย QR</a>
-        <a href="index.html" class="btn btn-sm btn-outline">ดูหน้าเมนู</a>
       </div>
     </div>
   </header>
@@ -138,7 +138,34 @@
         </div>
       </section>
 
-      <!-- 4. Front-of-Shop Notice & QR Public URL -->
+      <!-- 4. PromptPay QR & Payment Settings -->
+      <section class="panel-card">
+        <h2 class="panel-title">การรับโอนเงิน / QR พร้อมเพย์ (ใช้ในหน้าเช็คบิล)</h2>
+        <div style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;">
+          <div id="promptPayPreviewWrap" style="width:156px;min-height:156px;border-radius:14px;border:1.5px dashed var(--border-strong);background:var(--bg);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;text-align:center;padding:8px;">
+            <img id="promptPayPreviewImg" class="hidden" style="width:100%;height:auto;border-radius:8px;" alt="QR พร้อมเพย์ของร้าน">
+            <span id="promptPayEmptyText" style="font-size:12.5px;color:var(--ink-muted);">ยังไม่ได้อัปโหลด<br>QR พร้อมเพย์</span>
+          </div>
+          <div style="flex:1;min-width:220px;display:flex;flex-direction:column;gap:10px;">
+            <div style="font-size:13.5px;color:var(--ink-secondary);">
+              อัปโหลดรูป QR พร้อมเพย์หรือ QR รับเงินของร้านจากมือถือ เพื่อให้พนักงานเปิดโชว์ให้ลูกค้าสแกนโอนในหน้า <strong>เช็คบิล</strong> ได้ทันที
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <label class="btn btn-sm btn-primary" style="cursor:pointer;">
+                📷 อัปโหลดรูป QR พร้อมเพย์
+                <input type="file" id="promptPayFileInput" accept="image/*" class="hidden">
+              </label>
+              <button type="button" class="btn btn-sm btn-danger-soft" id="clearPromptPayBtn">ลบรูป QR</button>
+            </div>
+            <div class="field">
+              <label for="setBankInfoTh">ชื่อบัญชี / ธนาคาร / เลขบัญชี (แสดงใต้ QR ตอนเช็คบิล)</label>
+              <input type="text" id="setBankInfoTh" class="text-input" placeholder="เช่น บจก./คุณดาว ใจดี • กสิกรไทย 012-3-45678-9">
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Front-of-Shop Notice & QR Public URL -->
       <section class="panel-card">
         <h2 class="panel-title">ข้อความประกาศหน้าร้าน &amp; ลิงก์สำหรับป้าย QR Code</h2>
         <div class="form-grid">
