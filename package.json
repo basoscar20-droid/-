@@ -1,0 +1,12 @@
+{
+  "name": "krua-khun-dao-menu",
+  "version": "2.0.0",
+  "description": "ระบบเมนูอาหารออนไลน์ รับออเดอร์ และหน้าจอครัว — ครัวคุณดาว (ใช้งานบนมือถือได้ 100% ไม่ต้องเปิดคอม)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
